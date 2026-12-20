@@ -356,8 +356,8 @@ static bool bootArg(const char *name)
 
 bool S0ixStandby::start(IOService *provider)
 {
-	if (bootArg("-s0ixoff")) {
-		LOG("disabled by -s0ixoff");
+	if (bootArg("-s0ixoff") || bootArg("-x") || bootArg("root-dmg")) {
+		LOG("disabled by -s0ixoff / Safe Mode / Installer");
 		return false;
 	}
 	gDebug = bootArg("-s0ixdbg");
