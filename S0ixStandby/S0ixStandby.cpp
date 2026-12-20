@@ -2286,7 +2286,9 @@ void S0ixStandby::setupWakeInfo()
 		         fadtFlags, (fadtFlags & (1u << 21)) ? "yes" : "no");
 		setProperty("Power button", pb);
 	}
-	pwrbtnWake = bootArg("-s0ixpwrbtnwake");
+	// Arm PM1_EN.PWRBTN_EN for the Deep Idle halt by default on fixed-feature power buttons
+	// (Dell Latitude 7410 has FADT fixed-feature PWRBTN and PBTN PRW0=none).
+	pwrbtnWake = !bootArg("-s0ixnopwrbtnwake");
 	ecFilter = bootArg("-s0ixecfilter");
 	if (gpe && gpe + gpeLen <= 0xFFFF && gpeLen >= 2 && !(gpeLen & 1)) {
 		gpe0StsPort = (uint16_t)gpe;
