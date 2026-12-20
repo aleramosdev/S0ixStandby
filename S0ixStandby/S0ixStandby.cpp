@@ -399,9 +399,9 @@ bool S0ixStandby::start(IOService *provider)
 	gpuProbe = bootArg("-s0ixgpuprobe");
 	gpuReset = !bootArg("-s0ixnogpureset");
 	gpuResetForced = bootArg("-s0ixgpureset");
-	wifiPM = bootArg("-s0ixwifipm");
-	hdaCgMask = bootArg("-s0ixhdapm") ? 0x00FB09FFu : 0u;
-	ishPM = bootArg("-s0ixishpm");
+	wifiPM = !bootArg("-s0ixnowifipm");
+	hdaCgMask = bootArg("-s0ixnohdapm") ? 0u : 0x00FB09FFu;
+	ishPM = !bootArg("-s0ixnoishpm");
 	solPM = !bootArg("-s0ixnosold3");   // on by default since 0.5.15
 	lanS0ix = bootArg("-s0ixlans0ix");
 	lanSmbFirst = bootArg("-s0ixlansmbfirst");
@@ -418,11 +418,12 @@ bool S0ixStandby::start(IOService *provider)
 	{ uint32_t d = 0; if (PE_parse_boot_argn("s0ixishdelay", &d, sizeof(d)) && d <= 3600) ishDelayS = d; }
 	if (!solPM) setProperty("SOL PCI PM", "off (-s0ixnosold3)");
 	{ uint32_t m = 0; if (PE_parse_boot_argn("s0ixhdacg", &m, sizeof(m))) hdaCgMask = m; }
-	// s0ixhdapg=0xNN: PGCTL value for the halt instead of ADSPPGD=0/LSRMD=1
-	// (HDA power gating for S0i3.0, brandonedley #7); needs -s0ixhdapm.
+	// Default HDA power gating to 0 (S0i3.0) unless -s0ixnohdapm is set; s0ixhdapg=0xNN overrides.
+	if (hdaCgMask != 0u) { hdaPgValue = 0u; hdaPgSet = true; }
 	{ uint32_t v = 0; if (PE_parse_boot_argn("s0ixhdapg", &v, sizeof(v))) { hdaPgValue = v; hdaPgSet = true; } }
 	refclkWA = bootArg("-s0ixrefclk");
-	acNoRtc = bootArg("-s0ixacnortc");
+	// Block AC RTC maintenance dark wakes by default (prevents AC DarkWake -> re-sleep IGPU hang)
+	acNoRtc = !bootArg("-s0ixacrtc");
 	ecWake = bootArg("-s0ixecwake");
 	uint32_t fn = 0;
 	if (PE_parse_boot_argn("s0ixfn", &fn, sizeof(fn)))
